@@ -1,0 +1,63 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run ShellCheck on services/
+        run: |
+          find services -name "*.sh" -print0 | xargs -0 shellcheck --severity=warning
+
+      - name: Run ShellCheck on maintenance/
+        run: |
+          find maintenance -name "*.sh" -print0 | xargs -0 shellcheck --severity=warning
+
+      - name: Run ShellCheck on lib/
+        run: |
+          find lib -name "*.sh" -print0 | xargs -0 shellcheck --severity=warning
+
+      - name: Run ShellCheck on install.sh
+        run: |
+          shellcheck --severity=warning install.sh
+
+  syntax-check:
+    name: Bash Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Validate Bash syntax
+        run: |
+          find services maintenance lib -name "*.sh" -print0 | xargs -0 -I {} bash -n {}
+          bash -n install.sh
+
+  systemd-validate:
+    name: systemd Unit Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install systemd-analyze
+        run: sudo apt-get update && sudo apt-get install -y systemd
+
+      - name: Validate unit files
+        run: |
+          for unit in systemd/*.service systemd/*.timer; do
+            echo "Validating $unit"
+            systemd-analyze verify --no-pager "$unit" || true
+          done

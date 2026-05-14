@@ -1,0 +1,62 @@
+# Copyright (c) 2025-2026 Marc Allgeier (fidpa)
+# SPDX-License-Identifier: MIT
+# https://github.com/fidpa/nextcloud-automation-toolkit
+#
+# Nextcloud ACL Corrector - inotify daemon
+#
+# Install:
+#   sudo cp nextcloud-acl-corrector.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nextcloud-acl-corrector.service
+
+[Unit]
+Description=Nextcloud ACL Mask Corrector (inotify daemon)
+Documentation=https://github.com/fidpa/nextcloud-automation-toolkit
+After=network-online.target docker.service
+Wants=network-online.target
+
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=root
+Group=root
+
+# Load configuration from /etc/nextcloud-automation-toolkit/.env
+# Edit this file to set NEXTCLOUD_DATA_DIR, NC_TARGET_OWNER, etc.
+EnvironmentFile=-/etc/nextcloud-automation-toolkit/.env
+
+ExecStart=/usr/local/bin/nextcloud-acl-corrector.sh
+
+# Restart on failure
+Restart=on-failure
+RestartSec=10
+
+# Persistent state directory for metrics (if not using node_exporter dir)
+StateDirectory=nextcloud-acl-corrector
+StateDirectoryMode=0750
+
+# Write paths: data directory and Prometheus textfile collector.
+# If NEXTCLOUD_DATA_DIR differs from /var/lib/nextcloud/data, override via:
+#   sudo systemctl edit nextcloud-acl-corrector
+#   [Service]
+#   ReadWritePaths=/your/data/dir
+ReadWritePaths=/var/lib/node_exporter/textfile_collector /var/lib/nextcloud/data
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nextcloud-acl-corrector
+
+[Install]
+WantedBy=multi-user.target

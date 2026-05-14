@@ -1,0 +1,52 @@
+# Copyright (c) 2025-2026 Marc Allgeier (fidpa)
+# SPDX-License-Identifier: MIT
+# https://github.com/fidpa/nextcloud-automation-toolkit
+#
+# Nextcloud ACL Audit - Defense-in-Depth Daily Audit
+#
+# Install:
+#   sudo cp nextcloud-acl-audit.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nextcloud-acl-audit.timer
+
+[Unit]
+Description=Nextcloud ACL Mask Defense-in-Depth Audit
+Documentation=https://github.com/fidpa/nextcloud-automation-toolkit
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+
+EnvironmentFile=-/etc/nextcloud-automation-toolkit/.env
+
+ExecStart=/usr/local/bin/nextcloud-acl-audit.sh --quiet
+
+StateDirectory=nextcloud-acl-audit
+StateDirectoryMode=0750
+
+# If NEXTCLOUD_DATA_DIR differs from /var/lib/nextcloud/data, override via:
+#   sudo systemctl edit nextcloud-acl-audit
+#   [Service]
+#   ReadWritePaths=/your/data/dir
+ReadWritePaths=/var/lib/node_exporter/textfile_collector /var/lib/nextcloud/data
+
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nextcloud-acl-audit
+
+# Optional for Type=oneshot timers — keeps unit "active" between runs
+# so `systemctl status` shows the last result instead of "inactive (dead)".
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

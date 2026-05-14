@@ -1,0 +1,55 @@
+# Copyright (c) 2025-2026 Marc Allgeier (fidpa)
+# SPDX-License-Identifier: MIT
+# https://github.com/fidpa/nextcloud-automation-toolkit
+#
+# Nextcloud Permission Corrector - inotify daemon
+#
+# Install:
+#   sudo cp nextcloud-permission-corrector.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nextcloud-permission-corrector.service
+
+[Unit]
+Description=Nextcloud Permission + Ownership Corrector (inotify daemon)
+Documentation=https://github.com/fidpa/nextcloud-automation-toolkit
+After=network-online.target docker.service
+Wants=network-online.target
+
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=root
+Group=root
+
+EnvironmentFile=-/etc/nextcloud-automation-toolkit/.env
+
+ExecStart=/usr/local/bin/nextcloud-permission-corrector.sh
+
+Restart=on-failure
+RestartSec=10
+
+StateDirectory=nextcloud-permission-corrector
+StateDirectoryMode=0750
+
+# If NEXTCLOUD_DATA_DIR differs from /var/lib/nextcloud/data, override via:
+#   sudo systemctl edit nextcloud-permission-corrector
+#   [Service]
+#   ReadWritePaths=/your/data/dir
+ReadWritePaths=/var/lib/node_exporter/textfile_collector /var/lib/nextcloud/data
+
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nextcloud-permission-corrector
+
+[Install]
+WantedBy=multi-user.target

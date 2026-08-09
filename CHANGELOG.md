@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-08-09
+
+Maintenance release. No runtime behaviour changes: the daemons, the audit,
+the maintenance score and every `NC_*` variable work exactly as in v0.1.0.
+What changed is the machinery around them — two checks that looked green
+without checking anything.
+
+### Fixed
+
+- **The `systemd-validate` CI job could never fail.** It ran
+  `systemd-analyze verify --no-pager "$unit" || true`. That `|| true` was
+  not gratuitous: `verify` always exits non-zero when the binaries named in
+  `ExecStart=` are absent, and on a runner they always are — all three
+  `.service` files exit 1 for that reason alone. But swallowing the exit
+  code swallowed every *other* finding with it. Verified by injecting a
+  typo: `NoNewPrivilegess=` produces `Unknown key name … ignoring` and
+  exit 1, and the old job reported success anyway. The job now stubs each
+  `Exec*` path with an empty executable before verifying, so the check is
+  sharp for unknown directives, unknown sections and malformed units. It
+  also runs from inside `systemd/` so that
+  `nextcloud-acl-audit.timer` resolves its
+  `Requires=nextcloud-acl-audit.service` against the repository.
+
+  Known limit, documented in the job itself: `verify` checks grammar, not
+  semantics. A bad *value* on a valid key (`Restart=alwaysss`) still passes
+  with exit 0 and no output. Changing a directive's value is not covered by
+  CI and has to be read against `man systemd.service` / `man systemd.timer`.
+
+- **Release notes were built from commit messages and came out empty.**
+  `release.yml` used `generate_release_notes: true`, and this repository's
+  history consists of bare `vX.Y.Z` commit subjects. The result is on the
+  v0.1.0 release page: a body of 88 characters
+  (`**Full Changelog**: …/commits/v0.1.0`) standing in for a 60-line
+  changelog section. The workflow now cuts the matching `CHANGELOG.md`
+  section with `sed` and passes it as `body_path`; a tag with no changelog
+  section fails the workflow instead of publishing an empty release. The
+  v0.1.0 release itself is left untouched — history is not repolished.
+
+### Changed
+
+- **`.gitignore` covers the AI-assistant workspace** (`.claude/`,
+  `CLAUDE.md`) and the `release-notes.md` scratch file the release workflow
+  writes. Without the first entry, local tooling notes would have been
+  published with the next release.
+
 ## [0.1.0] - 2026-05-14
 
 Initial public preview release. The API and configuration surface are
@@ -66,5 +111,6 @@ user feedback. Production-tested in a private deployment since October
 - Community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   `LICENSE` (MIT).
 
-[Unreleased]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/fidpa/nextcloud-automation-toolkit/releases/tag/v0.1.0

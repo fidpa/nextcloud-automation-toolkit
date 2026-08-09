@@ -32,7 +32,7 @@
 
 set -uo pipefail
 
-readonly SCRIPT_VERSION="0.1.0"
+readonly SCRIPT_VERSION="0.1.1"
 
 log() {
     local level="$1"

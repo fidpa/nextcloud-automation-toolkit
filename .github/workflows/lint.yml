@@ -57,7 +57,33 @@ jobs:
 
       - name: Validate unit files
         run: |
-          for unit in systemd/*.service systemd/*.timer; do
+          # `systemd-analyze verify` always exits non-zero when the binaries
+          # named in Exec*= are missing — and on a runner they always are.
+          # The previous `|| true` swallowed that, and with it every other
+          # finding: the job could never fail. Stub each Exec* path instead,
+          # so verify stays SHARP for everything else (unknown directives,
+          # unknown sections, malformed units).
+          grep -hoE '^Exec[A-Za-z]+=[-+!:@]*/[^ ]+' systemd/*.service \
+            | sed -E 's/^Exec[A-Za-z]+=[-+!:@]*//' | sort -u \
+            | while read -r bin; do
+                [ -e "$bin" ] || sudo install -D -m 755 /dev/null "$bin"
+              done
+
+          # Known limit: verify checks grammar, not semantics. An unknown key
+          # (NoNewPrivilegess=) or unknown section ([Servicee]) fails here, but
+          # a bad VALUE on a valid key (Restart=alwaysss) passes with exit 0
+          # and no output. Changing a directive's value is not covered by this
+          # job — read it against man systemd.service / man systemd.timer.
+          #
+          # cd into systemd/ so verify resolves sibling units from the repo:
+          # nextcloud-acl-audit.timer has Requires=nextcloud-acl-audit.service.
+          cd systemd
+          rc=0
+          for unit in *.service *.timer; do
             echo "Validating $unit"
-            systemd-analyze verify --no-pager "$unit" || true
+            if ! systemd-analyze verify --no-pager --recursive-errors=no "$unit"; then
+              echo "::error file=systemd/$unit::systemd-analyze verify failed"
+              rc=1
+            fi
           done
+          exit "$rc"

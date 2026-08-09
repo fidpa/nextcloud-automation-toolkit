@@ -60,3 +60,12 @@ DRAFTS/
 # -----------------------------------------------------------------------------
 *.prom
 state/
+
+# Release-notes scratch file produced by .github/workflows/release.yml
+release-notes.md
+
+# -----------------------------------------------------------------------------
+# AI assistant workspace (local only, never published)
+# -----------------------------------------------------------------------------
+.claude/
+CLAUDE.md

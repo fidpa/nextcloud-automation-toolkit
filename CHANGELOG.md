@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-08-12
+
+### Fixed
+
+- **`services/nextcloud-acl-corrector.sh` and
+  `services/nextcloud-permission-corrector.sh` were not executable in the
+  repository** (mode `644`). `install.sh` installs both with `install -m
+  0755`, so deployed installations were never affected; a checkout run
+  directly (`./services/nextcloud-acl-corrector.sh`) failed with
+  `Permission denied` instead. Both now ship as `755`, matching the other
+  three scripts in `services/` and `maintenance/`.
+
 ## [0.1.1] - 2026-08-09
 
 Maintenance release. No runtime behaviour changes: the daemons, the audit,
@@ -111,6 +123,7 @@ user feedback. Production-tested in a private deployment since October
 - Community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   `LICENSE` (MIT).
 
-[Unreleased]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/fidpa/nextcloud-automation-toolkit/releases/tag/v0.1.0

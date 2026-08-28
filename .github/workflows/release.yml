@@ -17,6 +17,7 @@ jobs:
           fetch-depth: 0
 
       - name: Extract changelog section
+        id: changelog
         run: |
           # generate_release_notes: true used to build the body from commit
           # messages. This repo's history is bare "vX.Y.Z" lines, so v0.1.0
@@ -27,14 +28,17 @@ jobs:
           # sed, not awk: the awk record specifier would be substituted when
           # this snippet is quoted inside a slash command. sed has no field
           # reference and survives that unchanged.
-          #   1st sed — the section, heading of the next one included
-          #   2nd sed — drop own heading (1d) and the next heading ($d)
-          #   3rd sed — drop link-reference lines, so the oldest section does
+          #   1st sed - the section, heading of the next one included
+          #   2nd sed - drop own heading (1d) and the next heading ($d)
+          #   3rd sed - drop link-reference lines, so the oldest section does
           #             not drag the reference block at EOF into the notes
+          #   4th sed - drop leading blank lines, so the published body matches
+          #             the section byte for byte
           VERSION="${GITHUB_REF#refs/tags/v}"
           sed -n "/^## \[$VERSION\]/,/^## \[/p" CHANGELOG.md \
             | sed '1d;$d' \
-            | sed '/^\[[^][]*\]: http/d' > release-notes.md
+            | sed '/^\[[^][]*\]: http/d' \
+            | sed -e '/./,$!d' > release-notes.md
 
           if [ ! -s release-notes.md ]; then
             echo "::error::CHANGELOG.md has no section for $VERSION"
@@ -43,9 +47,22 @@ jobs:
           echo "--- release notes ($(wc -c < release-notes.md) bytes) ---"
           head -20 release-notes.md
 
+          # The release title comes from the same heading as the body, so the
+          # two cannot drift apart. Form:
+          #   ## [X.Y.Z] - YYYY-MM-DD: the headline
+          HEAD_RE="^## \[$VERSION\] - [0-9-]*: "
+          HEADLINE=$(sed -n "/$HEAD_RE./{s/$HEAD_RE//p;q}" CHANGELOG.md)
+          if [ -n "$HEADLINE" ]; then
+            echo "title=v${VERSION}: ${HEADLINE}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No headline for $VERSION, using the tag name"
+            echo "title=v${VERSION}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          name: ${{ steps.changelog.outputs.title }}
           body_path: release-notes.md
           draft: false
           prerelease: ${{ contains(github.ref, '-rc') || contains(github.ref, '-beta') }}

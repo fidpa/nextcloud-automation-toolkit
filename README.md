@@ -17,8 +17,11 @@ two recurring foot-guns:
    write as `<user>:<user>` with mode `600`; the Nextcloud container
    needs `<user>:www-data` with mode `664`/`775`.
 
-2. **POSIX ACL mask is `mask::---`.** Even when ACL entries grant
-   `www-data` access, the mask clamps every entry to zero —
+2. **POSIX ACL mask is `mask::---`.** The mask caps the named ACL
+   entries and `group::`, so a `user:www-data:rwx` entry reads back as
+   `#effective:---` and access is refused. `user::` and `other::` are not
+   capped, which is why the owner still gets through and the problem looks
+   like a Nextcloud bug rather than a permission one —
    [nextcloud/server#32934](https://github.com/nextcloud/server/issues/32934)
    has been open for years without an automated fix.
 
@@ -35,8 +38,8 @@ Nextcloud opens the file: ✓
 
 A daily systemd-timer audit (`nextcloud-acl-audit`) sweeps the entire
 data directory as a defence-in-depth safety net, and
-`nextcloud-maintenance` provides a 100-point health score across 13
-categories.
+`nextcloud-maintenance` runs 13 checks and scores eight of them, out of
+100 points.
 
 ---
 
@@ -44,12 +47,13 @@ categories.
 
 - **Event-driven, sub-second typical latency** — inotify daemons + a
   `NC_BATCH_WINDOW`-second batch window (default 3 s), not cron polling
-- **The only OSS tool that fixes `mask::---`** automatically — see
-  comparison table below
+- **The only tool in the comparison below that fixes `mask::---`**
+  automatically
 - **POSIX permission + ownership auto-correction** for Samba/rsync writes
 - **Daily defence-in-depth audit** as a systemd timer
-- **100-point health scoring** across 13 categories (containers, DB,
-  permissions, storage, security, cron, network, auto-fixers)
+- **100-point health scoring** over 13 checks; eight carry points
+  (containers 20, DB 15, permissions 15, storage 10, security 10, cron 10,
+  network 10, auto-fixers 10), the other five report without scoring
 - **22 Prometheus metrics** ready for Grafana
 - **Zero plaintext compose secrets** — wrapper supports `.env` (mode 600)
   or Vaultwarden / Bitwarden CLI as backend
@@ -70,7 +74,7 @@ categories.
 | [nextcloud-inotify](https://github.com/klemens-u/nextcloud-inotify) | ✓ | — (only `occ scan`) | — | — | — | — |
 | [aheimsbakk/fix-permissions.sh](https://github.com/aheimsbakk/nextcloud/blob/master/fix-permissions.sh) | — | ✓ (manual) | — | — | — | — |
 | [xperimental/nextcloud-exporter](https://github.com/xperimental/nextcloud-exporter) | — | — | — | serverinfo only | ✓ | — |
-| **nextcloud-automation-toolkit** | ✓ | ✓ < 1 s | ✓ < 1 s | 13 categories | ✓ 22 metrics | env / Vaultwarden |
+| **nextcloud-automation-toolkit** | ✓ | ✓ < 1 s | ✓ < 1 s | 13 checks, 8 scored | ✓ 22 metrics | env / Vaultwarden |
 
 **Complement, not competitor:** `nextcloud-inotifyscan` and friends
 trigger `occ files:scan` so Nextcloud *knows* a file exists. This toolkit

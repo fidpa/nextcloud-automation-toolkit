@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-08-28: The README matches the code, and GitHub reads the licence
+
+Follow-up to the editorial pass in v0.1.3, which covered the changelog and the
+release workflow. The README, the maintenance script header and `LICENSE` were
+then read against the code and against the licence metadata GitHub reports;
+the corrections are listed below. No runtime
+behaviour changes: the daemons, the audit, the maintenance score and every
+`NC_*` variable work exactly as in v0.1.3.
+
+### Fixed
+
+- **The README states which ACL entries `mask::---` actually blocks.** It said
+  the mask clamps every entry to zero. A POSIX ACL mask caps the named entries
+  and `group::`; `user::` and `other::` are outside it, which is why the owner
+  of a file keeps full access while `www-data` is refused as a named entry.
+  `getfacl` marks the difference itself, printing `#effective:---` only on the
+  capped entries. That asymmetry is the reason the problem presents as a
+  Nextcloud fault rather than a permission one, so the README now says it.
+
+- **The health score is described as 13 checks of which eight carry points.**
+  The feature list claimed 13 categories and then named the eight scoring
+  buckets, which read as a miscount in either direction. Sections 2 to 14 of
+  `maintenance/nextcloud-maintenance.sh` are the checks, section 1 is the
+  Docker precondition that exits before scoring and section 15 is the summary;
+  the eight scoring buckets and their weights are now listed with their points.
+  The script header carries the same wording. `docs/ARCHITECTURE.md` already
+  described the eight and is unchanged.
+
+- **The comparison claim names the set it was checked against.** "The only OSS
+  tool that fixes `mask::---`" now reads "the only tool in the comparison
+  below", which is the five projects in that table and a claim a reader can
+  verify.
+
+### Changed
+
+- **GitHub identifies the project as MIT-licensed.** `LICENSE` carried the
+  repository URL on its own line under the copyright notice. GitHub's licence
+  detection reads that as a modified text and reports `NOASSERTION`, which
+  leaves the licence field on the repository page empty and drops the project
+  out of licence-filtered search. The line is gone; the MIT text and the
+  copyright notice are byte-for-byte unchanged, and the URL remains in
+  `README.md` and in the SPDX header of every script.
+
 ## [0.1.3] - 2026-08-28: Release pages name what a version changes
 
 Editorial release. No runtime behaviour changes: the daemons, the audit, the
@@ -206,7 +249,8 @@ user feedback. Production-tested in a private deployment since October
 - **The repository states how to contribute and how to report a problem.**
   `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` and `LICENSE` (MIT).
 
-[Unreleased]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.0...v0.1.1

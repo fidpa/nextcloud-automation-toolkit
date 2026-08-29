@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-08-30: The README stops promising a latency nobody measured
+
+A documentation release. Nothing in `services/`, `maintenance/`, `lib/`,
+`systemd/` or `install.sh` changes behaviour; the only edits to those files are
+the five `SCRIPT_VERSION` lines. What changes is what the README claims. It
+advertised a per-event latency at four separate places, and no code in this
+repository measures one. The batch mechanism it described is not the mechanism
+the daemons implement, so the claim was not merely unsourced but wrong in
+direction. Operators who read "sub-second" and then watched a single file sit
+uncorrected were reading an accurate log against an inaccurate README.
+
+### Changed
+
+- **The README no longer claims a latency it never measured.** The subtitle
+  promised "typically <1 s per event", the feature list "sub-second typical
+  latency", the comparison table "✓ < 1 s" twice, and the diagram an inotify
+  event of "<100 ms". Nothing in the repo measures any of that. What the code
+  does is queue a fix and flush it on the *next* event once `NC_BATCH_WINDOW`
+  seconds have passed since the last flush; there is no timer, so with no
+  further events the queue waits for the `NC_INOTIFY_TIMEOUT` restart or for
+  shutdown. The README now describes that mechanism and says outright that no
+  figure is published. `docs/ARCHITECTURE.md` said "flushed every
+  `NC_BATCH_WINDOW` seconds (or earlier on the next event)", which has the
+  dependency backwards, and now matches.
+
+- **A "Known limitations" section stands next to the features.** It names the
+  batch-window tail, the root requirement, the Docker-Compose assumption of the
+  maintenance script, the single `NEXTCLOUD_DATA_DIR`, and the fact that CI
+  lints without running anything, so the platform badges name a target rather
+  than a tested matrix.
+
+- **The README carries a CLI Reference quoting `--help` verbatim.** `install.sh`
+  and `nextcloud-acl-audit.sh` print their options; both blocks are now the
+  actual output, and the two scripts that take no arguments are named as such.
+
+- **"Zero plaintext compose secrets" says what it means.** The wrapper does
+  handle plaintext secrets in memory, as `SECURITY.md` states; the claim is
+  that the compose file never references them, and the README now claims that
+  instead. The systemd hardening bullet lists all seven directives the units
+  set rather than three, and the metrics bullet splits the 22 metrics across
+  the three components that write them.
+
+- **Typography follows the release-message rules.** 34 em dashes are gone;
+  the remaining non-ASCII characters are the box-drawing, arrows and check
+  marks of the diagrams and the comparison table.
+
 ## [0.1.4] - 2026-08-28: The README matches the code, and GitHub reads the licence
 
 Follow-up to the editorial pass in v0.1.3, which covered the changelog and the
@@ -249,7 +295,8 @@ user feedback. Production-tested in a private deployment since October
 - **The repository states how to contribute and how to report a problem.**
   `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` and `LICENSE` (MIT).
 
-[Unreleased]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/fidpa/nextcloud-automation-toolkit/compare/v0.1.1...v0.1.2

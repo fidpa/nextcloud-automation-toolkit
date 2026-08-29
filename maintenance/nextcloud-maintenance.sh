@@ -34,7 +34,7 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 readonly SCRIPT_DIR
-readonly SCRIPT_VERSION="0.1.4"
+readonly SCRIPT_VERSION="0.1.5"
 
 NC_LIB_DIR="${NC_LIB_DIR:-}"
 if [[ -z "$NC_LIB_DIR" ]]; then

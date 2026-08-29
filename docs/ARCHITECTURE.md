@@ -87,10 +87,13 @@ independently, and produces its own metrics.
    stopped.
 
 2. **Event loop** — `inotifywait -m -r -e create,moved_to` streams events
-   one line at a time. Events are pushed into a small batch buffer and
-   flushed every `NC_BATCH_WINDOW` seconds (or earlier on the next event).
-   Batching avoids flapping when an external tool creates many files in
-   quick succession.
+   one line at a time. Events are pushed into a small batch buffer, which
+   is flushed by the next incoming event once `NC_BATCH_WINDOW` seconds
+   have passed since the previous flush. Batching avoids flapping when an
+   external tool creates many files in quick succession. There is no
+   timer behind this: with no further events, the buffer is flushed by
+   the graceful restart below or on shutdown, which is what the daily
+   audit covers.
 
 3. **Graceful restart** — every `NC_INOTIFY_TIMEOUT` seconds (default 1h)
    `inotifywait` exits via its own `-t` timeout; the daemon restarts it.
